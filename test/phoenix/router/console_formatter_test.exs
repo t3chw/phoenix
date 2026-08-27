@@ -130,6 +130,59 @@ defmodule Phoenix.Router.ConsoleFormatterTest do
     assert draw(RouterTestMixedHostRoutes) == expected
   end
 
+  defmodule RouterTestForwardChildHostRouter do
+    use Phoenix.Router
+
+    scope host: "child.example.com" do
+      get "/users", RouteFormatter.PageController, :index
+    end
+  end
+
+  defmodule RouterTestForwardParentHostRouter do
+    use Phoenix.Router
+
+    get "/health", RouteFormatter.PageController, :index
+  end
+
+  test "format forwarded routes with host only on child" do
+    defmodule ChildHostOnlyParentRouter do
+      use Phoenix.Router
+      forward "/admin", RouterTestForwardChildHostRouter
+    end
+
+    assert draw(ChildHostOnlyParentRouter) == """
+           [child.example.com]    GET  /admin/users  RouteFormatter.PageController :index
+           """
+  end
+
+  test "format forwarded routes with host only on parent" do
+    defmodule ParentHostOnlyRouter do
+      use Phoenix.Router
+
+      scope host: "parent.example.com" do
+        forward "/admin", RouterTestForwardParentHostRouter
+      end
+    end
+
+    assert draw(ParentHostOnlyRouter) == """
+           [parent.example.com]    GET  /admin/health  RouteFormatter.PageController :index
+           """
+  end
+
+  test "format forwarded routes with host on both parent and child" do
+    defmodule BothHostsRouter do
+      use Phoenix.Router
+
+      scope host: "parent.example.com" do
+        forward "/admin", RouterTestForwardChildHostRouter
+      end
+    end
+
+    assert draw(BothHostsRouter) == """
+           [parent.example.com, child.example.com]    GET  /admin/users  RouteFormatter.PageController :index
+           """
+  end
+
   defmodule HelpersFalseRouter do
     use Phoenix.Router, helpers: false
     resources "/image", RouteFormatter.ImageController

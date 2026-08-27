@@ -1288,7 +1288,10 @@ defmodule Phoenix.Router do
 
           route
           |> Map.put(:label, nested_route.label)
-          |> Map.put(:hosts, Map.get(nested_route, :hosts, route.hosts))
+          |> Map.put(
+            :hosts,
+            Enum.uniq(route.hosts ++ List.wrap(Map.get(nested_route, :hosts, [])))
+          )
         end)
       else
         plug =
